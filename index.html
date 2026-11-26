@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>Mozc 辞書インポート用テキスト作成ツール</title>
+  <style>
+    :root {
+      --bg-color: #f9f9f9;
+      --text-color: #333333;
+      --card-bg: #ffffff;
+      --card-shadow: rgba(0, 0, 0, 0.1);
+      --input-bg: #ffffff;
+      --input-border: #cccccc;
+      --th-bg: #f1f3f4;
+      --border-color: #dddddd;
+      --note-color: #666666;
+      --accent-color: #4285f4;
+      --accent-hover: #3367d6;
+      --download-color: #0f9d58;
+      --download-hover: #0b8043;
+      --del-color: #db4437;
+      --toggle-bg: #e0e0e0;
+      --toggle-text: #333333;
+    }
+
+    html.dark {
+      --bg-color: #121212;
+      --text-color: #e0e0e0;
+      --card-bg: #1e1e1e;
+      --card-shadow: rgba(0, 0, 0, 0.5);
+      --input-bg: #2c2c2c;
+      --input-border: #444444;
+      --th-bg: #2a2a2a;
+      --border-color: #333333;
+      --note-color: #9e9e9e;
+      /* ボタン色はライトモードと同じ色を維持 */
+      --accent-color: #4285f4;
+      --accent-hover: #3367d6;
+      --download-color: #0f9d58;
+      --download-hover: #0b8043;
+      --del-color: #db4437;
+      --toggle-bg: #333333;
+      --toggle-text: #e0e0e0;
+    }
+
+    body {
+      font-family: sans-serif;
+      max-width: 800px;
+      margin: 20px auto;
+      padding: 0 15px;
+      color: var(--text-color);
+      background-color: var(--bg-color);
+      transition: background-color 0.2s, color 0.2s;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--accent-color);
+      padding-bottom: 8px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: 1.4em;
+      margin: 0;
+    }
+    .btn-theme {
+      background-color: var(--toggle-bg);
+      color: var(--toggle-text);
+      padding: 6px 12px;
+      font-size: 0.85em;
+      border: 1px solid var(--input-border);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .card {
+      background: var(--card-bg);
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px var(--card-shadow);
+      margin-bottom: 20px;
+    }
+    .input-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .input-item {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 140px;
+    }
+    label {
+      font-size: 0.85em;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    input, select {
+      padding: 8px;
+      background-color: var(--input-bg);
+      color: var(--text-color);
+      border: 1px solid var(--input-border);
+      border-radius: 4px;
+      font-size: 1em;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent-color);
+    }
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 0.95em;
+    }
+    .btn-add {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .btn-add:hover { background-color: var(--accent-hover); }
+    .btn-download {
+      background-color: var(--download-color);
+      color: #ffffff;
+      font-size: 1.05em;
+      width: 100%;
+    }
+    .btn-download:hover { background-color: var(--download-hover); }
+    .btn-del {
+      background-color: var(--del-color);
+      color: #ffffff;
+      padding: 4px 8px;
+      font-size: 0.8em;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      border: 1px solid var(--border-color);
+      padding: 8px;
+      text-align: left;
+    }
+    th { background-color: var(--th-bg); }
+    .note {
+      font-size: 0.85em;
+      color: var(--note-color);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-row">
+    <h1>Mozc 辞書インポート用テキスト作成ツール</h1>
+    <button class="btn-theme" id="themeToggle" onclick="toggleTheme()">☀️ ライトモード切替</button>
+  </div>
+
+  <div class="card">
+    <div class="input-group">
+      <div class="input-item">
+        <label for="reading">よみ（ひらがな）</label>
+        <input type="text" id="reading" placeholder="例: おは" autofocus>
+      </div>
+      <div class="input-item">
+        <label for="word">単語（変換後の文字）</label>
+        <input type="text" id="word" placeholder="例: おはようございます！">
+      </div>
+      <div class="input-item">
+        <label for="pos">品詞</label>
+        <select id="pos">
+          <option value="名詞">名詞</option>
+          <option value="短縮よみ">短縮よみ</option>
+          <option value="人名">人名</option>
+          <option value="姓">姓</option>
+          <option value="名">名</option>
+          <option value="地名">地名</option>
+          <option value="固有名詞">固有名詞</option>
+          <option value="顔文字">顔文字</option>
+          <option value="感動詞">感動詞</option>
+          <option value="副詞">副詞</option>
+          <option value="サ変名詞">サ変名詞</option>
+        </select>
+      </div>
+      <div class="input-item">
+        <label for="comment">コメント（任意）</label>
+        <input type="text" id="comment" placeholder="メモなど">
+      </div>
+    </div>
+    <button class="btn-add" onclick="addEntry()">＋ リストに追加</button>
+    <div class="note">※「よみ」で Enter →「単語」へ移動 ／「単語」または「コメント」で Enter → リストに追加</div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size: 1.1em; margin-top: 0;">登録リスト（<span id="count">0</span>件）</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>よみ</th>
+          <th>単語</th>
+          <th>品詞</th>
+          <th>コメント</th>
+          <th style="width: 60px;">操作</th>
+        </tr>
+      </thead>
+      <tbody id="listBody"></tbody>
+    </table>
+    <br>
+    <button class="btn-download" onclick="downloadTxt()">Mozcインポート用 .txt をダウンロード</button>
+  </div>
+
+  <script>
+    let entries = [];
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const btn = document.getElementById('themeToggle');
+      html.classList.toggle('dark');
+      if (html.classList.contains('dark')) {
+        btn.textContent = '☀️ ライトモード切替';
+      } else {
+        btn.textContent = '🌙 ダークモード切替';
+      }
+    }
+
+    // 「よみ」欄でEnterキーを押したら「単語」欄へフォーカス移動（IME変換確定時は除外）
+    document.getElementById('reading').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        document.getElementById('word').focus();
+      }
+    });
+
+    // 「単語」欄でEnterキーを押したら追加（IME変換確定時は除外）
+    document.getElementById('word').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        addEntry();
+      }
+    });
+
+    // 「コメント」欄でEnterキーを押したら追加（IME変換確定時は除外）
+    document.getElementById('comment').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        addEntry();
+      }
+    });
+
+    function addEntry() {
+      const reading = document.getElementById('reading').value.trim();
+      const word = document.getElementById('word').value.trim();
+      const pos = document.getElementById('pos').value;
+      const comment = document.getElementById('comment').value.trim();
+
+      if (!reading || !word) {
+        alert('「よみ」と「単語」は必須です。');
+        return;
+      }
+
+      entries.push({ reading, word, pos, comment });
+      
+      document.getElementById('reading').value = '';
+      document.getElementById('word').value = '';
+      document.getElementById('comment').value = '';
+      document.getElementById('reading').focus();
+
+      renderTable();
+    }
+
+    function deleteEntry(index) {
+      entries.splice(index, 1);
+      renderTable();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('listBody');
+      tbody.innerHTML = '';
+      entries.forEach((item, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(item.reading)}</td>
+          <td>${escapeHtml(item.word)}</td>
+          <td>${escapeHtml(item.pos)}</td>
+          <td>${escapeHtml(item.comment)}</td>
+          <td><button class="btn-del" onclick="deleteEntry(${index})">削除</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('count').textContent = entries.length;
+    }
+
+    function downloadTxt() {
+      if (entries.length === 0) {
+        alert('リストに単語が1件もありません。');
+        return;
+      }
+
+      const lines = entries.map(item => {
+        return `${item.reading}\t${item.word}\t${item.pos}\t${item.comment}`;
+      });
+      const content = lines.join('\n') + '\n';
+
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'mozc_dictionary.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+      });
+    }
+  </script>
+</body>
+</html>
